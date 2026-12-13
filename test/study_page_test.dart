@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo_geemu/entry.dart';
 import 'package:nihongo_geemu/game_state.dart';
