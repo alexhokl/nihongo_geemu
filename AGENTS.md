@@ -163,9 +163,17 @@ lib/
     ├── route.dart          # Slide page transition builder
     └── snack_bar.dart      # Named snack bar helpers (wrap flutter_helper's showMessage)
 test/
-├── widget_test.dart        # Widget smoke test (WidgetTester)
+├── test_helpers.dart       # Sample entries, vocab DB builder, path_provider/url_launcher channel mocks
+├── page_test_helpers.dart  # pumpGame (opens a page over a launcher), field finder
+├── widget_test.dart        # Home page (GameHomePage) with a temp DB, fake connection and MockClient
+├── *_test.dart             # One file per lib file (pages, GameState, storage, widgets, ...)
 └── sqflite_ffi_test.dart   # SQLite FFI unit tests (in-memory DB)
 ```
+
+Dependencies are injected for tests: `NihongoGeemu`/`GameHomePage` take
+`checkConnection` and `httpClient`, the cloud storage functions take an
+optional `http.Client` (`package:http/testing.dart` `MockClient` in tests)
+and `hasConnection` an optional `lookup`.
 
 **Organization principles:**
 - One class or one logical group of related functions per file.

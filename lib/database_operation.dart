@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' as io;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:nihongo_geemu/cloud_storage.dart';
 import 'package:nihongo_geemu/entry.dart';
 import 'package:nihongo_geemu/local_storage.dart';
@@ -25,20 +26,33 @@ Future<List<Entry>> getAllEntries() async {
 Future<List<String>> getLabels() async {
   final Database db = await _getDatabaseConnection();
   final List<Map<String, Object?>> maps = await db.rawQuery(
-      'SELECT DISTINCT l.value AS LabelName FROM Entries e, json_each(e.labels) l ORDER BY Value ASC');
+    'SELECT DISTINCT l.value AS LabelName FROM Entries e, json_each(e.labels) l ORDER BY Value ASC',
+  );
   await db.close();
   return List.generate(maps.length, (i) {
     return maps[i]['LabelName'].toString();
   });
 }
 
-Future<bool> ensureDatabaseFile(String localPath, String? localHash,
-    bool hasConnection, String bucketName, String bucketPath) async {
+/// Ensures the local database file is present and up-to-date.
+///
+/// [client] is passed to the cloud storage calls; tests pass a fake.
+Future<bool> ensureDatabaseFile(
+  String localPath,
+  String? localHash,
+  bool hasConnection,
+  String bucketName,
+  String bucketPath, {
+  http.Client? client,
+}) async {
   final databaseLocalPath = await getDatabaseLocalPath();
   if (hasConnection) {
     if (localHash != null) {
-      final remoteDbMD5Hash =
-          await getMD5HashFromBucket(bucketName, bucketPath);
+      final remoteDbMD5Hash = await getMD5HashFromBucket(
+        bucketName,
+        bucketPath,
+        client: client,
+      );
       if (remoteDbMD5Hash == null) {
         debugPrint('Failed to get MD5 hash from the remote database file');
         return true;
@@ -48,9 +62,15 @@ Future<bool> ensureDatabaseFile(String localPath, String? localHash,
         return true;
       }
     }
-    await downloadFile(bucketName, bucketPath, databaseLocalPath);
+    await downloadFile(
+      bucketName,
+      bucketPath,
+      databaseLocalPath,
+      client: client,
+    );
     debugPrint(
-        'Downloaded database file from $bucketPath to $databaseLocalPath');
+      'Downloaded database file from $bucketPath to $databaseLocalPath',
+    );
     return true;
   } else if (localHash != null) {
     return true;
@@ -74,9 +94,7 @@ Future<Database> _getDatabaseConnection() async {
   if (!isDbExist) {
     throw Exception("Database file does not exist: $dbPath");
   }
-  return databaseFactory.openDatabase(
-    dbPath,
-  );
+  return databaseFactory.openDatabase(dbPath);
 }
 
 List<String> _parseArrayInJson(String jsonStr) {

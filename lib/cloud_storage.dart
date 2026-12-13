@@ -2,13 +2,23 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 
-Future<String?> getMD5HashFromBucket(String bucketName, String bucketPath) async {
-  final url = 'https://storage.googleapis.com/storage/v1/b/$bucketName/o/$bucketPath?fields=md5Hash';
+/// Returns the MD5 hash (hex) of an object in a public GCS bucket.
+///
+/// [client] defaults to the top-level `http.get`; tests pass a fake.
+Future<String?> getMD5HashFromBucket(
+  String bucketName,
+  String bucketPath, {
+  http.Client? client,
+}) async {
+  final url =
+      'https://storage.googleapis.com/storage/v1/b/$bucketName/o/$bucketPath?fields=md5Hash';
 
-  final response = await http.get(Uri.parse(url));
+  final response = await _get(Uri.parse(url), client);
 
   if (response.statusCode != 200) {
-    throw Exception('Failed to load metadata from GCP Cloud Storage: ${response.statusCode}');
+    throw Exception(
+      'Failed to load metadata from GCP Cloud Storage: ${response.statusCode}',
+    );
   }
 
   final data = json.decode(response.body);
@@ -20,17 +30,29 @@ Future<String?> getMD5HashFromBucket(String bucketName, String bucketPath) async
   // decode base64 string
   final bytes = base64.decode(md5Hash);
   // convert bytes to hex string
-  final hexString = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+  final hexString = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
   return hexString;
 }
 
-Future<void> downloadFile(String bucketName, String bucketPath, String localPath) async {
+/// Downloads an object of a public GCS bucket to [localPath].
+///
+/// [client] defaults to the top-level `http.get`; tests pass a fake.
+Future<void> downloadFile(
+  String bucketName,
+  String bucketPath,
+  String localPath, {
+  http.Client? client,
+}) async {
   final url = 'https://storage.googleapis.com/$bucketName/$bucketPath';
 
-  final response = await http.get(Uri.parse(url));
+  final response = await _get(Uri.parse(url), client);
 
   if (response.statusCode != 200) {
-    throw Exception('Failed to download file from GCP Cloud Storage: ${response.statusCode}');
+    throw Exception(
+      'Failed to download file from GCP Cloud Storage: ${response.statusCode}',
+    );
   }
 
   if (!File(localPath).existsSync()) {
@@ -40,11 +62,21 @@ Future<void> downloadFile(String bucketName, String bucketPath, String localPath
   File(localPath).writeAsBytesSync(response.bodyBytes);
 }
 
-Future<bool> hasConnection() async {
+/// Whether `storage.googleapis.com` resolves.
+///
+/// [lookup] defaults to [InternetAddress.lookup]; tests pass a fake.
+Future<bool> hasConnection({
+  Future<List<InternetAddress>> Function(String host) lookup =
+      InternetAddress.lookup,
+}) async {
   try {
-    final result = await InternetAddress.lookup('storage.googleapis.com');
+    final result = await lookup('storage.googleapis.com');
     return result.isNotEmpty && result[0].rawAddress.isNotEmpty;
   } on SocketException catch (_) {
     return false;
   }
+}
+
+Future<http.Response> _get(Uri uri, http.Client? client) {
+  return client == null ? http.get(uri) : client.get(uri);
 }

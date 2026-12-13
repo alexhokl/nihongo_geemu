@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_helper/ui.dart';
+import 'package:http/http.dart' as http;
 import 'package:nihongo_geemu/cloud_storage.dart';
 import 'package:nihongo_geemu/data_operations.dart';
 import 'package:nihongo_geemu/database_operation.dart';
@@ -16,7 +17,17 @@ void main() {
 }
 
 class NihongoGeemu extends StatelessWidget {
-  const NihongoGeemu({super.key});
+  const NihongoGeemu({
+    super.key,
+    this.checkConnection = hasConnection,
+    this.httpClient,
+  });
+
+  /// Checks whether the question database can be downloaded.
+  final Future<bool> Function() checkConnection;
+
+  /// HTTP client for cloud storage; `null` uses the default `http` client.
+  final http.Client? httpClient;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +35,11 @@ class NihongoGeemu extends StatelessWidget {
     final themes = themesFromSeed(Colors.teal);
     return MaterialApp(
       title: title,
-      home: const GameHomePage(title: title),
+      home: GameHomePage(
+        title: title,
+        checkConnection: checkConnection,
+        httpClient: httpClient,
+      ),
       theme: themes.light,
       darkTheme: themes.dark,
       themeMode: ThemeMode.light,
@@ -33,9 +48,20 @@ class NihongoGeemu extends StatelessWidget {
 }
 
 class GameHomePage extends StatefulWidget {
-  const GameHomePage({super.key, required this.title});
+  const GameHomePage({
+    super.key,
+    required this.title,
+    this.checkConnection = hasConnection,
+    this.httpClient,
+  });
 
   final String title;
+
+  /// Checks whether the question database can be downloaded.
+  final Future<bool> Function() checkConnection;
+
+  /// HTTP client for cloud storage; `null` uses the default `http` client.
+  final http.Client? httpClient;
 
   @override
   State<GameHomePage> createState() => _GameHomePageState();
@@ -59,21 +85,27 @@ class _GameHomePageState extends State<GameHomePage> {
   Future<void> _setDatabase() async {
     final databaseLocalPath = await getDatabaseLocalPath();
     final localDbMD5Hash = await getMD5HashFromLocalFile(databaseLocalPath);
-    final hasWiFi = await hasConnection();
-    final hasDatabaseFile =
-      await ensureDatabaseFile(
-        databaseLocalPath,
-        localDbMD5Hash,
-        hasWiFi,
-        'alexhokl_public',
-        'japanese_vocab.db');
+    final hasWiFi = await widget.checkConnection();
+    final hasDatabaseFile = await ensureDatabaseFile(
+      databaseLocalPath,
+      localDbMD5Hash,
+      hasWiFi,
+      'alexhokl_public',
+      'japanese_vocab.db',
+      client: widget.httpClient,
+    );
 
     await _loadEntries(hasDatabaseFile, localDbMD5Hash, hasWiFi);
   }
 
-  Future<void> _loadEntries(bool hasDatabaseFile, String? localDbMD5Hash, bool hasWiFi) async {
-    final List<Entry> loadedEntries =
-      hasDatabaseFile ? await getAllEntries() : [];
+  Future<void> _loadEntries(
+    bool hasDatabaseFile,
+    String? localDbMD5Hash,
+    bool hasWiFi,
+  ) async {
+    final List<Entry> loadedEntries = hasDatabaseFile
+        ? await getAllEntries()
+        : [];
 
     final loadedLevels = getLevelsFromEntries(possibleLevels, loadedEntries);
     final loadedLabels = getLabelFromEntries(possibleLevels, loadedEntries);
@@ -90,9 +122,11 @@ class _GameHomePageState extends State<GameHomePage> {
     });
   }
 
-  List<String> getLevelsFromEntries(List<String> possibleLevels, List<Entry> entries) {
-    final list =
-      entries
+  List<String> getLevelsFromEntries(
+    List<String> possibleLevels,
+    List<Entry> entries,
+  ) {
+    final list = entries
         .map((entry) => entry.labels)
         .expand((element) => element)
         .toSet()
@@ -102,9 +136,11 @@ class _GameHomePageState extends State<GameHomePage> {
     return list..sort((a, b) => b.compareTo(a));
   }
 
-  List<String> getLabelFromEntries(List<String> possibleLevels, List<Entry> entries) {
-    return
-      entries
+  List<String> getLabelFromEntries(
+    List<String> possibleLevels,
+    List<Entry> entries,
+  ) {
+    return entries
         .map((entry) => entry.labels)
         .expand((element) => element)
         .where((element) => !possibleLevels.contains(element))
@@ -115,16 +151,19 @@ class _GameHomePageState extends State<GameHomePage> {
 
   void _onStartGame() {
     final isVerbPairs = selectedLabel.contains('verb pairs');
-    final questions =
-      isVerbPairs
-      ? getQuestionsByVerbPairs(entries, selectedLevel, selectedLabel)
-      : getEntriesByLabel(entries, [selectedLevel, selectedLabel]).map((entry) => Question(
-          kanji: entry.kanji,
-          kana: entry.kana,
-          english: entry.english,
-          labels: entry.labels,
-          linkedKanji: entry.linkedKanji,
-        )).toList();
+    final questions = isVerbPairs
+        ? getQuestionsByVerbPairs(entries, selectedLevel, selectedLabel)
+        : getEntriesByLabel(entries, [selectedLevel, selectedLabel])
+              .map(
+                (entry) => Question(
+                  kanji: entry.kanji,
+                  kana: entry.kana,
+                  english: entry.english,
+                  labels: entry.labels,
+                  linkedKanji: entry.linkedKanji,
+                ),
+              )
+              .toList();
     if (questions.isEmpty) {
       noQuestionsFoundSnackBar(context);
       return;
@@ -147,9 +186,7 @@ class _GameHomePageState extends State<GameHomePage> {
           backgroundColor: Theme.of(context).colorScheme.inversePrimary,
           title: Text(widget.title),
         ),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
@@ -175,17 +212,19 @@ class _GameHomePageState extends State<GameHomePage> {
                         alignment: WrapAlignment.center,
                         children: levels
                             .sublist(0, (levels.length / 2).ceil())
-                            .map((level) => ChoiceChip(
-                                  label: Text(level),
-                                  selected: selectedLevel == level,
-                                  onSelected: (bool selected) {
-                                    if (selected) {
-                                      setState(() {
-                                        selectedLevel = level;
-                                      });
-                                    }
-                                  },
-                                ))
+                            .map(
+                              (level) => ChoiceChip(
+                                label: Text(level),
+                                selected: selectedLevel == level,
+                                onSelected: (bool selected) {
+                                  if (selected) {
+                                    setState(() {
+                                      selectedLevel = level;
+                                    });
+                                  }
+                                },
+                              ),
+                            )
                             .toList(),
                       ),
                       const SizedBox(height: 8.0),
@@ -195,17 +234,19 @@ class _GameHomePageState extends State<GameHomePage> {
                         alignment: WrapAlignment.center,
                         children: levels
                             .sublist((levels.length / 2).ceil())
-                            .map((level) => ChoiceChip(
-                                  label: Text(level),
-                                  selected: selectedLevel == level,
-                                  onSelected: (bool selected) {
-                                    if (selected) {
-                                      setState(() {
-                                        selectedLevel = level;
-                                      });
-                                    }
-                                  },
-                                ))
+                            .map(
+                              (level) => ChoiceChip(
+                                label: Text(level),
+                                selected: selectedLevel == level,
+                                onSelected: (bool selected) {
+                                  if (selected) {
+                                    setState(() {
+                                      selectedLevel = level;
+                                    });
+                                  }
+                                },
+                              ),
+                            )
                             .toList(),
                       ),
                     ],
@@ -255,10 +296,7 @@ class _GameHomePageState extends State<GameHomePage> {
         });
       },
       items: labels.map<DropdownMenuItem<String>>((String value) {
-        return DropdownMenuItem<String>(
-          value: value,
-          child: Text(value),
-        );
+        return DropdownMenuItem<String>(value: value, child: Text(value));
       }).toList(),
     );
   }
