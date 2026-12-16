@@ -60,9 +60,8 @@ Desktop SQLite tests use `sqflite_common_ffi` with an in-memory database.
 ### Lint and Static Analysis
 
 ```bash
-task lint           # dart fix --dry-run  (shows suggestions, no changes)
+task lint           # dart fix --dry-run and flutter analyze  (no changes)
 task lint-fix       # dart fix --apply    (applies auto-fixes)
-flutter analyze     # static analysis (surfaces warnings/errors)
 dart format lib/ test/   # auto-format source files
 ```
 
@@ -232,6 +231,6 @@ app.
 - CI is Google Cloud Build (`cloudbuild.yaml`), triggered by a `0.1.x` tag
   (`task tag`): it builds a signed release APK and uploads it to
   `gs://alexhokl_public/apk/`. It does not run the tests, so run
-  `flutter analyze` and `task test` locally before finalising changes.
+  `task lint` and `task test` locally before finalising changes.
 - The database file (`.db`) is downloaded from Google Cloud Storage at runtime; it is
   not committed to the repository.

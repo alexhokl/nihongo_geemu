@@ -25,7 +25,9 @@ tasks:
 
   lint:
     desc: Lint
-    cmd: dart fix --dry-run
+    cmds:
+      - dart fix --dry-run
+      - flutter analyze --no-pub
 
   lint-fix:
     desc: Lint Fix
