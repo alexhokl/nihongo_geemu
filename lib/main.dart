@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_helper/theme.dart';
 import 'package:flutter_helper/ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:nihongo_geemu/cloud_storage.dart';
@@ -8,17 +9,21 @@ import 'package:nihongo_geemu/entry.dart';
 import 'package:nihongo_geemu/game_state.dart';
 import 'package:nihongo_geemu/local_storage.dart';
 import 'package:nihongo_geemu/question.dart';
+import 'package:nihongo_geemu/settings_page.dart';
 import 'package:nihongo_geemu/widgets/button.dart';
 import 'package:nihongo_geemu/widgets/route.dart';
 import 'package:nihongo_geemu/widgets/snack_bar.dart';
 
-void main() {
-  runApp(const NihongoGeemu());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Loaded before the first frame, so the app never flashes the wrong theme.
+  runApp(NihongoGeemu(initialThemeMode: await loadThemeMode()));
 }
 
 class NihongoGeemu extends StatelessWidget {
   const NihongoGeemu({
     super.key,
+    this.initialThemeMode = ThemeMode.system,
     this.checkConnection = hasConnection,
     this.httpClient,
   });
@@ -29,20 +34,27 @@ class NihongoGeemu extends StatelessWidget {
   /// HTTP client for cloud storage; `null` uses the default `http` client.
   final http.Client? httpClient;
 
+  /// The theme mode to start with, as stored by the settings page.
+  final ThemeMode initialThemeMode;
+
+  static final _themes = themesFromSeed(Colors.teal);
+
   @override
   Widget build(BuildContext context) {
     const title = '日本語ゲーム';
-    final themes = themesFromSeed(Colors.teal);
-    return MaterialApp(
-      title: title,
-      home: GameHomePage(
+    return ThemeModeScope(
+      initialMode: initialThemeMode,
+      builder: (context, mode) => MaterialApp(
         title: title,
-        checkConnection: checkConnection,
-        httpClient: httpClient,
+        home: GameHomePage(
+          title: title,
+          checkConnection: checkConnection,
+          httpClient: httpClient,
+        ),
+        theme: _themes.light,
+        darkTheme: _themes.dark,
+        themeMode: mode,
       ),
-      theme: themes.light,
-      darkTheme: themes.dark,
-      themeMode: ThemeMode.light,
     );
   }
 }
@@ -182,18 +194,12 @@ class _GameHomePageState extends State<GameHomePage> {
   Widget build(BuildContext context) {
     if (entries.isEmpty) {
       return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-          title: Text(widget.title),
-        ),
+        appBar: _buildAppBar(),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-      ),
+      appBar: _buildAppBar(),
       body: Stack(
         children: [
           Center(
@@ -284,6 +290,22 @@ class _GameHomePageState extends State<GameHomePage> {
           child: const Icon(Icons.play_arrow),
         ),
       ]),
+    );
+  }
+
+  AppBar _buildAppBar() {
+    return AppBar(
+      backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+      title: Text(widget.title),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: 'settings',
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
+        ),
+      ],
     );
   }
 

@@ -114,11 +114,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.2.0"
-      resolved-ref: a1c1e2771ddf782c976c9698945bbcf8e1386282
+      ref: "v0.3.0"
+      resolved-ref: "9f1316eaa989e9e7ed55ab99e545583b54167c59"
       url: "https://github.com/alexhokl/flutter-helper.git"
     source: git
-    version: "0.2.0"
+    version: "0.3.0"
   flutter_lints:
     dependency: "direct dev"
     description:

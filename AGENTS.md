@@ -153,6 +153,7 @@ lib/
 ├── question.dart           # Data model: Question (extends Entry)
 ├── game_state.dart         # Business logic: game state management
 ├── question_page.dart      # UI: question/game screen
+├── settings_page.dart      # UI: theme choice and git commit
 ├── data_operations.dart    # Pure functions: filtering and building questions
 ├── database_operation.dart # SQLite DB access layer (platform-aware)
 ├── cloud_storage.dart      # GCS HTTP client (hash check + download)
@@ -217,8 +218,8 @@ Connectivity is checked with a DNS lookup of `storage.googleapis.com` in
 
 Shared UI infrastructure comes from the `flutter_helper` package
 (github.com/alexhokl/flutter-helper, pinned by tag in `pubspec.yaml`):
-`themesFromSeed`, `showMessage`, `GitCommitFooter`/`BuildInfo` and the lint
-configuration. Fix or extend those there rather than copying code into this
+`themesFromSeed`, the theme setting (`ThemeModeField`), `showMessage`,
+`GitCommitFooter`/`GitCommitField` and the lint configuration. Fix or extend those there rather than copying code into this
 app.
 
 ---
