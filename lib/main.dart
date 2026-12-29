@@ -37,7 +37,7 @@ class NihongoGeemu extends StatelessWidget {
   /// The theme mode to start with, as stored by the settings page.
   final ThemeMode initialThemeMode;
 
-  static final _themes = themesFromSeed(Colors.teal);
+  static final _themes = themesFromSeed(appSeedColor);
 
   @override
   Widget build(BuildContext context) {
@@ -295,7 +295,6 @@ class _GameHomePageState extends State<GameHomePage> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       title: Text(widget.title),
       actions: [
         IconButton(

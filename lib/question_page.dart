@@ -60,7 +60,6 @@ class _QuestionPageState extends State<QuestionPage> {
       return Scaffold(
         appBar: AppBar(
           title: Text(title),
-          backgroundColor: Theme.of(context).colorScheme.primaryFixedDim,
           automaticallyImplyLeading: false,
           leading: IconButton(
             icon: const Icon(Icons.home),
@@ -101,7 +100,6 @@ class _QuestionPageState extends State<QuestionPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(title),
-          backgroundColor: Theme.of(context).colorScheme.primaryFixedDim,
           automaticallyImplyLeading: false,
           leading: IconButton(
             icon: const Icon(Icons.home),

@@ -42,7 +42,6 @@ class _StudyPageState extends State<StudyPage> {
       return Scaffold(
         appBar: AppBar(
           title: const Text('Study complete'),
-          backgroundColor: Theme.of(context).colorScheme.primaryFixedDim,
           automaticallyImplyLeading: false,
           leading: IconButton(
             icon: const Icon(Icons.home),
@@ -80,7 +79,6 @@ class _StudyPageState extends State<StudyPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(title),
-          backgroundColor: Theme.of(context).colorScheme.primaryFixedDim,
           automaticallyImplyLeading: false,
           leading: IconButton(
             icon: const Icon(Icons.home),
